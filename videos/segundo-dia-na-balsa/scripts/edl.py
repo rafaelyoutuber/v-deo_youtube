@@ -1,10 +1,9 @@
 # Lista de cortes do vídeo "Segundo dia na balsa"  (parte, início, fim, velocidade, capítulo)
 HOOK = [
-    (1, 3.7, 7.9, 1, None),
-    (2, 44.6, 50.5, 1, None),
+    (1, 4.0, 6.7, 1, None),
+    (2, 46.4, 50.4, 1, None),
     (5, 0.0, 3.3, 1, None),
-    (8, 2.0, 5.2, 1, None),
-    (3, 137.7, 146.1, 1, None),
+    (3, 143.8, 146.1, 1, None),
 ]
 BODY = [
     (1, 0.0, 20.0, 1, "Amanhecer na balsa"),

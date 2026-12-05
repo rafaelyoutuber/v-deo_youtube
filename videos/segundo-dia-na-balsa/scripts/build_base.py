@@ -7,16 +7,15 @@ VERT = {3, 4, 5}
 def norm(i, p, a, b, sp):
     out = f"{B}/c{i:02d}.mp4"
     d = (b - a) / sp
-    if p in VERT:
-        vf = ("[0:v]split[x][y];[x]scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,"
-              "gblur=sigma=40,eq=brightness=-0.10:saturation=0.8[bg];[y]scale=-2:1080:flags=lanczos[fg];"
-              "[bg][fg]overlay=(W-w)/2:0")
+    if p in VERT:  # 9:16 em tela cheia: escala pela largura e recorta a altura
+        cy = {3: 0.40, 4: 0.58, 5: 0.52}[p]
+        vf = (f"[0:v]scale=1920:-2:flags=lanczos,crop=1920:1080:0:'min(max(0,ih*{cy}-540),ih-1080)'")
     else:
         vf = "[0:v]scale=1920:1080:flags=lanczos"
     vf += f",setpts=(PTS-STARTPTS)/{sp},fps=30,format=yuv420p[v]"
     af = f"[0:a]atrim={a}:{b},asetpts=PTS-STARTPTS" + (f",atempo={sp}" if sp != 1 else "") + \
          f",aresample=48000,aformat=channel_layouts=stereo,afade=t=in:d=0.03,afade=t=out:st={d-0.04:.3f}:d=0.04[a]"
-    vf = vf.replace("[0:v]", f"[0:v]trim={a}:{b},", 1) if p not in VERT else vf.replace("[0:v]split", f"[0:v]trim={a}:{b},split", 1)
+    vf = vf.replace("[0:v]", f"[0:v]trim={a}:{b},", 1)
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", RAW.format(p), "-filter_complex", vf + ";" + af,
                     "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", "fast", "-crf", "15",
                     "-c:a", "pcm_s16le", "-t", f"{d:.3f}", out], check=True)

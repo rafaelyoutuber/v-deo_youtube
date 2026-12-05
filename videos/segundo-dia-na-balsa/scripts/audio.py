@@ -31,6 +31,52 @@ ab = [c for c in TL if c["kind"] == "abertura"][0]
 enc = [c for c in TL if c["kind"] == "encerramento"][0]
 add(wh, ab["t0"] - 0.3, 0.12)
 
+# ---------- efeitos descontraídos ligados à fala (sem exagero) ----------
+def s2o(part, ts, kinds=("hook", "body")):
+    return [c["t0"] + (ts - c["a"]) / c["sp"] for c in TL
+            if c["kind"] in kinds and c["part"] == part and c["a"] - 0.02 <= ts <= c["b"] + 0.02]
+def T(d): return np.arange(int(d * SR)) / SR
+def norm(x): return x / (np.abs(x).max() + 1e-9)
+# parafusadeira: motor (dente-de-serra ~95-140 Hz) com engrenagem e rampa de rotação
+t = T(1.1); f = 95 + 45 * np.minimum(1, t / 0.15) - 10 * np.maximum(0, t - 0.8) / 0.3
+ph = 2 * np.pi * np.cumsum(f) / SR
+drill = np.sign(np.sin(ph)) * 0.4 + 0.6 * ((ph / (2 * np.pi)) % 1 - 0.5) * 2
+drill += 0.35 * np.sin(ph * 7.3) + 0.25 * rng.standard_normal(len(t))
+drill = lp(drill, 0.25) * np.minimum(1, t / 0.03) * np.minimum(1, (t[-1] - t) / 0.12)
+drill = norm(drill)
+# passarinho: 3 pios rápidos
+bird = np.zeros(int(0.7 * SR))
+for k, st in enumerate((0.0, 0.18, 0.36)):
+    tt_ = T(0.12); fr = 3600 + 1400 * np.sin(np.pi * tt_ / tt_[-1]) - 900 * tt_ / tt_[-1]
+    ch = np.sin(2 * np.pi * np.cumsum(fr) / SR) * np.sin(np.pi * tt_ / tt_[-1]) ** 2
+    i = int(st * SR); bird[i:i + len(ch)] += ch
+bird = norm(bird)
+# boing (susto "Eita!")
+t = T(0.6); fr = 180 + 120 * np.exp(-t * 6) * (1 + 0.5 * np.sin(2 * np.pi * 14 * t))
+boing = norm(np.sin(2 * np.pi * np.cumsum(fr) / SR) * np.exp(-t * 5))
+# caixa registradora (ka-ching) para "caminhão dá dinheiro"
+t = T(0.9)
+bell = sum(np.sin(2 * np.pi * f_ * t) * np.exp(-t * d_) for f_, d_ in ((2093, 4), (2637, 5), (3136, 6), (4186, 7)))
+click = np.zeros(len(t)); n_ = int(0.03 * SR); click[:n_] = rng.standard_normal(n_) * np.exp(-np.arange(n_) / SR * 150)
+kaching = np.zeros(int(1.05 * SR)); kaching[:len(t)] += 0.8 * click; kaching[int(0.12 * SR):int(0.12 * SR) + len(t)] += norm(bell)
+kaching = norm(kaching)
+# brilho (polimento ficou bonito)
+t = T(0.9); sparkle = np.zeros(len(t))
+for k in range(9):
+    st = int(k * 0.08 * SR); tt_ = T(0.25); f_ = 2500 + 350 * k
+    s_ = np.sin(2 * np.pi * f_ * tt_) * np.exp(-tt_ * 14); sparkle[st:st + len(s_)] += s_[:len(sparkle) - st]
+sparkle = norm(sparkle)
+# borbulhar (pequi fervendo)
+bub = np.zeros(int(1.4 * SR))
+for k in range(14):
+    st = int(rng.uniform(0, 1.25) * SR); tt_ = T(0.05); f_ = rng.uniform(350, 800)
+    s_ = np.sin(2 * np.pi * (f_ * tt_ + 3000 * tt_ ** 2)) * np.exp(-tt_ * 60); bub[st:st + len(s_)] += s_
+bub = norm(bub)
+SFX = [(3, 18.45, drill, 0.16), (1, 8.75, bird, 0.12), (1, 11.2, boing, 0.14),
+       (3, 145.5, kaching, 0.13), (4, 60.0, sparkle, 0.10), (5, 3.9, bub, 0.12)]
+for p, ts, sig, g in SFX:
+    for o in s2o(p, ts): add(sig, o, g)
+
 # trilha lo-fi 80 BPM (acordes suaves + kick leve + chimbal)
 bpm = 80; beat = 60 / bpm; bar = beat * 4
 music = np.zeros(N)

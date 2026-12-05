@@ -1,11 +1,11 @@
 # Segundo dia na balsa
 
-Vídeo longo 16:9, 6min43, OFICIAL 1080p (2 passadas, 8 Mbps, -14 LUFS), 413 MB.
+Vídeo longo 16:9, 6min30 (v2 com os ajustes da Eduarda), OFICIAL 1080p (2 passadas, 8 Mbps, -14 LUFS), 400 MB.
 O mp4 passa do limite de 100 MB do GitHub, então ele fica em
 `/mnt/project-files/rafa-vlog-caminhao/segundo-dia-na-balsa/` e é subido manualmente na pasta VÍDEO EDITADO do Drive.
 
-Estrutura: gancho 25s (nascer do sol, balsa lotada, pequi, navio, "caminhão dá dinheiro") → vinheta de abertura 8,5s → 8 capítulos → vinheta de encerramento 12s.
-Brutos: "parte 1..8.mp4" da pasta VÍDEO BRUTO (partes 3, 4 e 5 são verticais: fundo desfocado).
+Estrutura: gancho 12s → vinheta de abertura 8,5s → 8 capítulos → vinheta de encerramento 12s (a do Drive).
+Brutos: "parte 1..8.mp4" da pasta VÍDEO BRUTO (partes 3, 4 e 5 são verticais: em tela cheia, recortadas).
 
 Estilo pedido pela Eduarda: legendas suaves (Inter SemiBold, branco + palavra ativa em âmbar claro, faixa escura translúcida),
 caixas de vidro (glass widgets) pequenas no lado esquerdo, capítulos em vidro no topo esquerdo, efeitos sonoros suaves, nada exagerado.

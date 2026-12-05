@@ -34,6 +34,10 @@ clamp = lambda x, a=0., b=1.: max(a, min(b, x))
 eo = lambda x: 1 - (1 - clamp(x)) ** 3
 
 # ---------- mapa fonte -> tempo final ----------
+def clip_end(t):
+    for c in TL:
+        if c["t0"] <= t < c["t1"]: return c["t1"]
+    return t
 def s2o(part, ts, kinds=("hook", "body")):
     res = []
     for c in TL:
@@ -93,16 +97,14 @@ def caption_img(ci, active):
     w_, h_ = tw + pad_x * 2, 46 + pad_y * 2 + 10
     im = Image.new("RGBA", (w_ + 40, h_ + 40), (0, 0, 0, 0))
     bg = Image.new("RGBA", im.size, (0, 0, 0, 0))
-    ImageDraw.Draw(bg).rounded_rectangle((20, 20, 20 + w_, 20 + h_), 22, fill=(12, 14, 18, 120))
-    im.alpha_composite(bg.filter(ImageFilter.GaussianBlur(1.5)))
     sh = Image.new("RGBA", im.size, (0, 0, 0, 0)); d = ImageDraw.Draw(sh)
     x = 20 + pad_x
     for t, wd in zip(toks, widths):
-        d.text((x, 20 + pad_y + 2), t, font=f, fill=(0, 0, 0, 160)); x += wd + sp
-    im.alpha_composite(sh.filter(ImageFilter.GaussianBlur(3)))
+        d.text((x, 20 + pad_y + 3), t, font=f, fill=(0, 0, 0, 200), stroke_width=4, stroke_fill=(0, 0, 0, 200)); x += wd + sp
+    im.alpha_composite(sh.filter(ImageFilter.GaussianBlur(5)))
     d = ImageDraw.Draw(im); x = 20 + pad_x
     for j, (t, wd) in enumerate(zip(toks, widths)):
-        d.text((x, 20 + pad_y), t, font=f, fill=(SOFT_AMB if j == active else (246, 244, 238)) + (255,)); x += wd + sp
+        d.text((x, 20 + pad_y), t, font=f, fill=(SOFT_AMB if j == active else (246, 244, 238)) + (255,), stroke_width=1, stroke_fill=(30, 30, 30, 160)); x += wd + sp
     _capc[key] = im
     return im
 def caption_at(t):
@@ -136,20 +138,20 @@ def glass_box(base, x, y, w, h, alpha, radius=20):
     base.paste(br, (x, y), br)
 
 def widget_content(text, emoji, sub=None):
-    f = font(FS, 34); fs = font(FM, 22)
-    ew = 40 if emoji else 0
+    f = font(FS, 46); fs = font(FM, 26)
+    ew = 54 if emoji else 0
     tw = f.getlength(text); sw = fs.getlength(sub) if sub else 0
-    w = int(max(tw, sw) + ew + (16 if emoji else 0) + 44)
-    h = 70 if not sub else 96
+    w = int(max(tw, sw) + ew + (20 if emoji else 0) + 60)
+    h = 94 if not sub else 124
     im = Image.new("RGBA", (w, h), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
-    x = 22
+    x = 30
     if emoji:
-        e = emoji_img(emoji, ew); im.alpha_composite(e, (x, (h - e.height) // 2)); x += ew + 16
+        e = emoji_img(emoji, ew); im.alpha_composite(e, (x, (h - e.height) // 2)); x += ew + 20
     if sub:
-        d.text((x, 16), sub.upper(), font=fs, fill=(255, 220, 160, 230))
-        d.text((x, 40), text, font=f, fill=(255, 255, 255, 250))
+        d.text((x, 20), sub.upper(), font=fs, fill=(255, 220, 160, 230))
+        d.text((x, 52), text, font=f, fill=(255, 255, 255, 250))
     else:
-        d.text((x, (h - 40) // 2 - 2), text, font=f, fill=(255, 255, 255, 250))
+        d.text((x, (h - 54) // 2 - 2), text, font=f, fill=(255, 255, 255, 250))
     return im
 
 # (parte, tempo de origem, duração, emoji, texto, subtítulo)
@@ -166,8 +168,6 @@ WIDGETS = [
     (3, 27.6, 4.0, "🔦", "Farol antigo x novo", None),
     (3, 41.6, 3.6, "🧴", "Limpeza + cola nova", None),
     (3, 58.6, 3.4, "👷", "9 anos de empregado", None),
-    (3, 65.2, 3.4, "📍", "Grão-Pará (SC)", "Santa Catarina"),
-    (3, 72.3, 3.0, "📍", "Vindo da Bahia", "Bahia"),
     (3, 127.9, 3.6, "💰", "Caminhões financiados", None),
     (3, 140.4, 4.8, "🚛", "Caminhão dá dinheiro", None),
     (4, 0.5, 3.6, "✨", "Polimento das rodas", None),
@@ -182,7 +182,7 @@ WIDGETS = [
 WG = []
 for p, ts, dur, e, txt, sub in WIDGETS:
     for o in s2o(p, ts, kinds=("body",)):
-        WG.append([o, o + dur, widget_content(txt, e, sub)])
+        WG.append([o, min(o + dur, clip_end(o)), widget_content(txt, e, sub)])
 WG.sort(key=lambda x: x[0])
 for i in range(len(WG) - 1):
     if WG[i][1] > WG[i + 1][0] - 0.1: WG[i][1] = WG[i + 1][0] - 0.1
@@ -193,13 +193,13 @@ for c in TL:
     if c["kind"] == "body" and c.get("chapter"):
         n += 1; CH.append((c["t0"], n, c["chapter"]))
 def chapter_content(n, name):
-    f = font(FB, 30); fs = font(FM, 20)
+    f = font(FB, 40); fs = font(FM, 24)
     lab = f"CAPÍTULO {n}"
-    w = int(max(f.getlength(name), fs.getlength(lab)) + 52)
-    im = Image.new("RGBA", (w, 92), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
-    d.rectangle((22, 18, 26, 74), fill=(242, 169, 0, 230))
-    d.text((40, 16), lab, font=fs, fill=(255, 220, 160, 230))
-    d.text((40, 40), name, font=f, fill=(255, 255, 255, 250))
+    w = int(max(f.getlength(name), fs.getlength(lab)) + 70)
+    im = Image.new("RGBA", (w, 118), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    d.rectangle((28, 22, 33, 96), fill=(242, 169, 0, 230))
+    d.text((50, 20), lab, font=fs, fill=(255, 220, 160, 230))
+    d.text((50, 50), name, font=f, fill=(255, 255, 255, 250))
     return im
 CHI = [(t0, t0 + 3.4, chapter_content(n, name)) for t0, n, name in CH]
 json.dump([[t0, n, name] for t0, n, name in CH], open(f"{B}/chapters.json", "w"), ensure_ascii=False)
@@ -223,6 +223,89 @@ def make_logo():
     return out
 LOGO = make_logo()
 
+# ---------- globo (cidade) ----------
+from global_land_mask import globe as _glm
+_lat = np.linspace(89.75, -89.75, 360); _lon = np.linspace(-179.75, 179.75, 720)
+LAND = _glm.is_land(*np.meshgrid(_lat, _lon, indexing="ij"))
+def globe_img(lat0, lon0, D=250):
+    ss = 2; n = D * ss
+    y, x = np.mgrid[0:n, 0:n].astype(np.float32)
+    X = (x - n / 2 + 0.5) / (n / 2); Y = -(y - n / 2 + 0.5) / (n / 2)
+    r2 = X ** 2 + Y ** 2; inside = r2 <= 1
+    Z = np.sqrt(np.clip(1 - r2, 0, 1))
+    p0, l0 = np.radians(lat0), np.radians(lon0)
+    lat = np.arcsin(np.clip(Z * np.sin(p0) + Y * np.cos(p0), -1, 1))
+    lon = l0 + np.arctan2(X, Z * np.cos(p0) - Y * np.sin(p0))
+    li = np.clip(((90 - np.degrees(lat)) * 2).astype(int), 0, 359)
+    lj = (((np.degrees(lon) + 180) % 360) * 2).astype(int) % 720
+    land = LAND[li, lj]
+    ocean = np.array([38, 110, 190], np.float32); green = np.array([70, 150, 70], np.float32)
+    col = np.where(land[..., None], green, ocean)
+    shade = (0.55 + 0.45 * (Z * 0.8 + 0.2 * (X * -0.3 + Y * 0.5 + 0.6)))[..., None]
+    col = np.clip(col * shade, 0, 255)
+    a = np.where(inside, 255, 0).astype(np.uint8)
+    im = Image.fromarray(np.dstack([col.astype(np.uint8), a]), "RGBA").resize((D, D), Image.LANCZOS)
+    # brilho e borda
+    d = ImageDraw.Draw(im); d.ellipse((1, 1, D - 2, D - 2), outline=(255, 255, 255, 120), width=2)
+    # pino no centro (o local)
+    cx = cy = D / 2
+    d.ellipse((cx - 12, cy - 12, cx + 12, cy + 12), fill=(230, 50, 50, 255), outline=(255, 255, 255, 255), width=4)
+    return im
+_gcache = {}
+def city_card(name, region, lat, lon, t_rel):
+    lon_v = lon + 25 * (1 - eo(t_rel / 1.6))          # globo gira até parar no local
+    key = (name, round(lon_v, 1))
+    if key not in _gcache:
+        g = globe_img(lat, lon_v)
+        f = font(FB, 60); fs = font(FM, 30)
+        w = int(max(f.getlength(name), fs.getlength(region.upper())) + g.width + 90)
+        h = g.width + 40
+        im = Image.new("RGBA", (w, h), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+        im.alpha_composite(g, (20, 20))
+        tx = g.width + 46
+        d.text((tx, h // 2 - 58), region.upper(), font=fs, fill=(255, 220, 160, 235))
+        d.text((tx, h // 2 - 18), name, font=f, fill=(255, 255, 255, 255))
+        _gcache[key] = im
+    return _gcache[key]
+CITIES = [  # parte, tempo, duração, nome, região, lat, lon
+    (3, 66.3, 4.0, "Grão-Pará", "Santa Catarina", -28.19, -49.22),
+    (3, 73.2, 3.6, "Bahia", "Brasil", -12.6, -41.7),
+]
+CT = []
+for p, ts, dur, nm, rg, la, lo in CITIES:
+    for o in s2o(p, ts, kinds=("hook", "body")):
+        CT.append((o, min(o + dur, clip_end(o)), nm, rg, la, lo))
+
+# ---------- pequi ----------
+def pequi_card():
+    S = 210
+    im = Image.new("RGBA", (S * 3, S * 3), (0, 0, 0, 0)); d = ImageDraw.Draw(im); k = 3
+    # casca verde (metade de trás)
+    d.ellipse((10 * k, 18 * k, 140 * k, 146 * k), fill=(92, 128, 52, 255))
+    d.ellipse((18 * k, 26 * k, 132 * k, 138 * k), fill=(240, 236, 200, 255))      # polpa branca da casca
+    # caroços amarelos
+    for (x, y, r) in ((52, 70, 30), (98, 70, 30), (75, 108, 30)):
+        d.ellipse(((x - r) * k, (y - r) * k, (x + r) * k, (y + r) * k), fill=(246, 178, 22, 255), outline=(214, 138, 8, 255), width=4 * k)
+        d.ellipse(((x - r * 0.55) * k, (y - r * 0.6) * k, (x - r * 0.1) * k, (y - r * 0.2) * k), fill=(255, 226, 120, 200))
+    ic = im.resize((S, S), Image.LANCZOS)
+    f = font(FB, 60); fs = font(FM, 30)
+    w = int(S + max(f.getlength("Pequi"), fs.getlength("FRUTO DO CERRADO")) + 90); h = S + 40
+    out = Image.new("RGBA", (w, h), (0, 0, 0, 0)); out.alpha_composite(ic, (20, 20))
+    d = ImageDraw.Draw(out)
+    d.text((S + 50, h // 2 - 58), "FRUTO DO CERRADO", font=fs, fill=(255, 220, 160, 235))
+    d.text((S + 50, h // 2 - 18), "Pequi", font=f, fill=(255, 255, 255, 255))
+    return out
+PEQUI = pequi_card()
+PQ = [(o, min(o + 3.4, clip_end(o))) for o in s2o(5, 2.64, kinds=("hook", "body"))]
+json.dump([w[0] for w in WG] + [c[0] for c in CHI] + [c[0] for c in CT] + [p[0] for p in PQ], open(f"{B}/pops.json", "w"))
+
+def right_card(im, t, st, en, cont):
+    p = eo((t - st) / 0.4); q = clamp((en - t) / 0.3); a = min(p, q)
+    x = int(W - 64 - cont.width + 40 * (1 - p)); y = 250
+    glass_box(im, x, y, cont.width, cont.height, a, 24)
+    c2 = cont if a >= 0.999 else Image.fromarray((np.asarray(cont) * np.array([1, 1, 1, a])).astype(np.uint8))
+    im.paste(c2, (x, y), c2)
+
 def in_kind(t, kinds):
     for c in TL:
         if c["t0"] <= t < c["t1"]: return c["kind"] in kinds
@@ -236,7 +319,7 @@ def compose(fr, t):
         if st <= t < en:
             p = eo((t - st) / 0.35); q = clamp((en - t) / 0.25)
             a = min(p, q)
-            x = int(64 - 40 * (1 - p)); y = 300
+            x = int(64 - 40 * (1 - p)); y = 280
             glass_box(im, x, y, cont.width, cont.height, a)
             c2 = cont if a >= 0.999 else Image.fromarray((np.asarray(cont) * np.array([1, 1, 1, a])).astype(np.uint8))
             im.paste(c2, (x, y), c2)
@@ -247,6 +330,10 @@ def compose(fr, t):
             glass_box(im, x, y, cont.width, cont.height, a, 16)
             c2 = cont if a >= 0.999 else Image.fromarray((np.asarray(cont) * np.array([1, 1, 1, a])).astype(np.uint8))
             im.paste(c2, (x, y), c2)
+    for st, en, nm, rg, la, lo in CT:
+        if st <= t < en: right_card(im, t, st, en, city_card(nm, rg, la, lo, t - st))
+    for st, en in PQ:
+        if st <= t < en: right_card(im, t, st, en, PEQUI)
     # logo
     if in_kind(t, ("body",)):
         im.paste(LOGO, (40, H - LOGO.height - 28), LOGO)
