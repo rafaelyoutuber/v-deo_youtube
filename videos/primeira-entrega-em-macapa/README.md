@@ -10,7 +10,7 @@ Brutos: "parte 1..28.mp4" da pasta BRUTO (832x464; parte 22 é vertical e entra 
 Estilo igual ao "Desembarque em Macapá" (legendas só com letras, caixas de vidro à esquerda, globo + cidade à direita, capítulos, logo RA),
 com melhorias: zoom de destaque nas falas engraçadas ("Vai começar o show", "Cachorro Louco"), selo "▶▶ 5x" nos trechos acelerados
 (descarga em timelapse), cards ilustrados à direita (cafezinho, canhotos, almoço), 4 perguntas "Comenta aí", botão "Inscreva-se"
-animado uma vez no capítulo 3, efeitos sonoros (tique-taque, bi-bi, ta-da, boing, ka-ching, brilho, fita acelerando).
+maior, animado uma vez perto da metade (3:46), latido de cachorro no primeiro "Cachorro Louco", efeitos sonoros (tique-taque, bi-bi, ta-da, boing, ka-ching, brilho, fita acelerando).
 Cidades: Macapá, Mazagão, Santana, Oiapoque.
 
 ## Como refazer

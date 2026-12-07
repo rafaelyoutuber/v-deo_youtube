@@ -413,8 +413,8 @@ def cursor_img(S=54):
     d.polygon(pts, fill=(255, 255, 255, 255), outline=(10, 10, 10, 255), width=10)
     return w.resize((S, S), Image.LANCZOS)
 CURSOR = cursor_img()
-SUB = [o for o in s2o(11, 0.5, kinds=("body",))]
-SUB_DUR = 4.8; SUB_CLICK = 1.7
+SUB = [o for o in s2o(14, 5.0, kinds=("body",))]   # perto da metade do vídeo (~3:46)
+SUB_DUR = 6.5; SUB_CLICK = 2.3
 def draw_sub(im, t, st):
     r = t - st
     if not (0 <= r < SUB_DUR): return
@@ -424,10 +424,10 @@ def draw_sub(im, t, st):
         u = r - SUB_CLICK - 0.15; ang = 16 * math.sin(u * 2 * math.pi * 3.2) * math.exp(-u * 2.2)
     b = sub_button(state, ang)
     p = eo(r / 0.45); q = clamp((SUB_DUR - r) / 0.35)
-    sc = (0.85 + 0.15 * p) * (0.93 if SUB_CLICK <= r < SUB_CLICK + 0.12 else 1)
+    sc = 1.3 * (0.85 + 0.15 * p + 0.06 * math.sin(clamp(r / 0.6) * math.pi)) * (0.93 if SUB_CLICK <= r < SUB_CLICK + 0.12 else 1)
     if sc != 1: b = b.resize((max(1, int(b.width * sc)), max(1, int(b.height * sc))), Image.LANCZOS)
     a = min(p, q)
-    cx, cy = W - 80 - 300, H - 330
+    cx, cy = W - 80 - 360, H - 330
     x = int(cx - b.width / 2 + 60 * (1 - p)); y = int(cy - b.height / 2)
     b2 = b if a >= 0.999 else Image.fromarray((np.asarray(b) * np.array([1, 1, 1, a])).astype(np.uint8))
     im.paste(b2, (x, y), b2)
