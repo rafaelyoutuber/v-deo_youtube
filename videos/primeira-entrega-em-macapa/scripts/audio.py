@@ -101,19 +101,15 @@ t = T(1.2); ding = norm(sum(np.sin(2 * np.pi * f_ * t) * np.exp(-t * d_) for f_,
 # "fita acelerando" (entrada dos trechos rápidos)
 t = T(0.7); fr = 200 + 1600 * (t / t[-1]) ** 1.5
 ffs = norm(lp(np.sign(np.sin(2 * np.pi * np.cumsum(fr) / SR)) * 0.5 + 0.5 * rng.standard_normal(len(t)), 0.15) * np.sin(np.pi * t / t[-1]))
-# latido de cachorro "au-au" (primeira vez que aparece o Cachorro Louco)
-def _bark(d=0.17, f0=620):
-    t = T(d); f = f0 * (1 + 0.35 * np.exp(-t * 30)) * (1 - 0.35 * t / d)
-    ph = 2 * np.pi * np.cumsum(f) / SR
-    x = sum(np.sin(k * ph) / k ** 0.7 for k in range(1, 12)) + 0.6 * rng.standard_normal(len(t))
-    x = lp(x, 0.35) - 0.7 * lp(lp(x, 0.35), 0.06)            # tira o grave: som de "boca"
-    return norm(x * np.minimum(1, t / 0.008) * np.exp(-t * 14))
-bark = np.zeros(int(0.5 * SR)); b1 = _bark(); b2 = _bark(0.2, 560)
-bark[:len(b1)] += b1; i_ = int(0.24 * SR); bark[i_:i_ + len(b2)] += 0.9 * b2
+# latido de cachorro REAL "au-au" (Freesound 585495, usuário apovedq, licença CC0), trecho 1,92-2,78 s
+_b = subprocess.run(["ffmpeg", "-v", "error", "-ss", "1.92", "-t", "0.86", "-i", "/home/user/entrega/sfx/latido-freesound-585495.mp3",
+                     "-ac", "1", "-ar", str(SR), "-f", "s16le", "-"], capture_output=True).stdout
+bark = np.frombuffer(_b, np.int16).astype(np.float32) / 32768
+f_ = int(0.01 * SR); bark[:f_] *= np.linspace(0, 1, f_); bark[-f_ * 4:] *= np.linspace(1, 0, f_ * 4)
 bark = norm(bark)
-for o in s2o(20, 5.9, kinds=("hook",)): add(bark, o, 0.16)
+for o in s2o(20, 5.9, kinds=("hook",)): add(bark, o, 0.26)
 SFX = [(2, 23.0, tick, 0.09), (7, 10.4, tick, 0.09), (9, 2.4, hb, 0.10), (10, 0.6, tada, 0.11),
-       (15, 16.2, sparkle, 0.10), (20, 5.9, bark, 0.16), (20, 11.4, boing, 0.08), (24, 10.4, kaching, 0.09),
+       (15, 16.2, sparkle, 0.10), (20, 5.9, bark, 0.26), (20, 11.4, boing, 0.08), (24, 10.4, kaching, 0.09),
        (25, 2.0, tada, 0.12), (26, 26.6, sparkle, 0.08), (28, 0.3, bub, 0.0)]
 for p, ts, sig, g in SFX:
     for o in s2o(p, ts, kinds=("body",)): add(sig, o, g)
