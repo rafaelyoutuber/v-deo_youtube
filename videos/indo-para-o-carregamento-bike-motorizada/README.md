@@ -1,6 +1,6 @@
 # Indo para o carregamento e voltando na bike motorizada
 
-Vídeo longo 16:9, 9min43, OFICIAL 1080p (2 passadas, 8 Mbps, -14 LUFS).
+Vídeo longo 16:9, 9min43, OFICIAL 1080p (2 passadas, 6,5 Mbps, -14,6 LUFS, 489 MB).
 O mp4 passa do limite do GitHub: fica em `/mnt/project-files/rafa-vlog-caminhao/bike-motorizada/` e é subido manualmente na pasta EDITADO do Drive.
 No Drive (EDITADO) ficam a capa 1, a capa 2, o doc de título/descrição e uma prévia leve em partes (~7 MB cada).
 
