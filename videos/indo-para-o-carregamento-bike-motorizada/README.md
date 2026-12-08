@@ -20,4 +20,4 @@ Cidades: Macapá, Oiapoque, Mazagão.
 3. `scripts/overlay.py INICIO DURACAO saida.mp4` (4 blocos de 4377 quadros = 145,9 s em paralelo: g0..g3.mp4; o último com 160 s)
 4. `scripts/audio.py` (precisa de scipy)
 5. `scripts/export.sh`
-6. `scripts/capa.py` (capas 1280x720)
+6. Capas: quadros mais nítidos (p38 6,0 s e p28 20,7 s, perto de quadro-chave) ampliados 4x com `scripts/upscale.py` (Real-ESRGAN x4plus ONNX do Hugging Face, bukuroo/RealESRGAN-ONNX), depois `scripts/capa.py` (1280x720). Os quadros da estrada de chão (p29) são comprimidos demais para capa.

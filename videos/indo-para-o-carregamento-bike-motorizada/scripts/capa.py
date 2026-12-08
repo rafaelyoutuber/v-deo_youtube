@@ -59,20 +59,19 @@ def rows(im, R, x, y0):
     for s_, sz, col, dy in R:
         f = ImageFont.truetype(BS, sz); txt(im, (x, y0 + dy), s_, f, col)
 
-# capa 1: Rafa rindo na estrada de chão, de bike; foto da bike em polaroid
-im = base(C + "f29_20.2.png", cx=0.42, cy=0.45, zoom=1.18, side="L", dark=0.8)
-rows(im, [("VOLTEI DE", 112, (255, 255, 255), 0), ("BIKE", 230, AMB, 96), ("MOTORIZADA!", 112, (255, 255, 255), 318)], 46, 40)
-polaroid(im, "/home/user/bike/raw/pcapa.jpg", 1090, 470, 250, -8, crop=(0, 250, 1200, 1500), label="35 KM")
-sticker(im, 330, 628, "COMPENSA?", 44, RED, (255, 255, 255), -5)
-logo(im, 34, 720 - 98)
-im.save("/home/user/bike/capa/capa-bike-motorizada.jpg", quality=92)
+S = "/home/user/sr/"   # quadros escolhidos pela nitidez e ampliados 4x com Real-ESRGAN (scripts/upscale.py)
+# capa 1: Rafa chegando em casa, apontando; foto original da bike em polaroid
+im = base(S + "up38.png", cx=0.56, cy=0.42, zoom=1.12, side="L", dark=0.85)
+rows(im, [("VOLTEI DE", 104, (255, 255, 255), 0), ("BIKE", 214, AMB, 90), ("MOTORIZADA!", 104, (255, 255, 255), 296)], 46, 34)
+polaroid(im, "/home/user/bike/raw/pcapa.jpg", 220, 588, 170, -7, crop=(0, 250, 1200, 1500), label="35 KM")
+sticker(im, 500, 630, "COMPENSA?", 42, RED, (255, 255, 255), -5)
+logo(im, 1280 - 140, 20)
+im.save("/home/user/bike/capa/capa-bike-motorizada.jpg", quality=93)
 
-# capa 2: carreta carregando de madeira x bike motorizada (antes/depois)
-im = base(C + "f29_19.4.png", cx=0.5, cy=0.45, zoom=1.15, side="R", dark=0.8)
-rows2 = [("DEIXEI A CARRETA", 92, (255, 255, 255), 0), ("E VOLTEI", 92, (255, 255, 255), 92), ("DE BIKE!", 190, AMB, 182)]
-for s_, sz, col, dy in rows2:
-    f = ImageFont.truetype(BS, sz); txt(im, (1280 - 46 - f.getlength(s_), 40 + dy), s_, f, col)
-polaroid(im, C + "f_madeira.png", 210, 540, 300, 6, label="CARREGANDO...")
-sticker(im, 1010, 640, "35 KM ATÉ MACAPÁ", 34, AMB, GRA, 3)
-logo(im, 30, 24)
-im.save("/home/user/bike/capa/capa-bike-motorizada-v2.jpg", quality=92)
+# capa 2: Rafa no pátio da madeireira, carreta carregando
+im = base(S + "up28b.png", cx=0.6, cy=0.55, zoom=1.12, side="L", dark=0.85)
+rows(im, [("DEIXEI A CARRETA", 86, (255, 255, 255), 0), ("E VOLTEI", 86, (255, 255, 255), 86), ("DE BIKE!", 184, AMB, 170)], 46, 34)
+polaroid(im, S + "up23.png", 250, 590, 300, 5, label="CARREGANDO...")
+sticker(im, 1040, 650, "35 KM ATÉ MACAPÁ", 32, AMB, GRA, 3)
+logo(im, 1280 - 140, 20)
+im.save("/home/user/bike/capa/capa-bike-motorizada-v2.jpg", quality=93)
