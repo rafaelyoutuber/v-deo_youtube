@@ -203,7 +203,7 @@ SW2 = s2o(40, 0.88)[0]          # balança (último trecho): -> VÍDEO COMPLETO 
 SWITCH = SW1
 BG = Image.open(f"{B}/bg_caminhao.png").convert("RGB")
 BOTH = H - BOT0
-RIB = 92                         # faixa fixa no pé da tela
+RIB = 92                         # faixa fixa "Assista o vídeo completo no canal", logo acima da faixa do título
 def big_word(lines, color, size=200):
     lines = lines if isinstance(lines, tuple) else (lines,)
     while max(font(BS, size).getlength(l) for l in lines) > 900: size -= 6
@@ -225,7 +225,7 @@ PHASES = [  # início, palavra, cor da faixa diagonal
     (SW1, big_word("ENZO APROVADO!", GREEN), GREEN),
     (SW2, big_word(("VÍDEO COMPLETO", "NO CANAL!"), CREME, 150), AMB),
 ]
-WY = 470                         # centro do texto grande no painel (abaixo do logo, acima da faixa fixa)
+WY = 500                         # centro do texto grande no painel (abaixo do logo)
 def stripe(color, tall=False):
     im = Image.new("RGBA", (W, BOTH), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
     a, b = (WY + 80, WY - 80) if not tall else (WY + 170, WY - 10)
@@ -265,7 +265,6 @@ def bottom(t):
     pulse = 1 + 0.025 * np.sin(2 * np.pi * (t - t0) / 1.6) if t - t0 >= 0.35 else 1
     if pulse != 1: wd = wd.resize((int(wd.width * pulse), int(wd.height * pulse)), Image.BILINEAR)
     im.alpha_composite(wd, (int(W / 2 - wd.width / 2), int(WY + (40 if k == 2 else 0) - wd.height / 2)))
-    r = ribbon(t); im.alpha_composite(r, (0, BOTH - RIB))
     return im.convert("RGB")
 _bcache = {}
 
@@ -286,9 +285,10 @@ def compose(top, t):
             glass_box(fr, x, y, cont.width, cont.height, a, 24); c2 = fade(cont, a); fr.paste(c2, (x, y), c2)
     cap, a = caption_at(t)
     if cap is not None:
-        c2 = fade(cap, a); fr.paste(c2, ((W - cap.width) // 2, PH - 150 - cap.height // 2), c2)
+        c2 = fade(cap, a); fr.paste(c2, ((W - cap.width) // 2, PH - RIB - 80 - cap.height // 2), c2)
     fr.paste(bottom(t), (0, BOT0))
     fr.paste(BAND, (0, BAND0), BAND)
+    r = ribbon(t); fr.paste(r, (0, BAND0 - RIB), r)   # frase logo acima do título (pedido da Eduarda 11/12)
     return fr
 
 if __name__ == "__main__":
