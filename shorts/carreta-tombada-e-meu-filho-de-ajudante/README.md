@@ -6,8 +6,9 @@
 - Modelo do Short anterior: vídeo em cima, faixa fixa "ASSISTA O VÍDEO COMPLETO NO CANAL" logo acima da faixa do título no meio
   (âmbar e pulsando no último trecho), selfie do Rafa com o Enzo ("parte 18.jpeg") embaixo com texto grande em 4 fases:
   CARRETA TOMBADA! → 2 HORAS NA FILA! → ENZO AJUDANTE! → VÍDEO COMPLETO NO CANAL!
-- Trilha leve e natural (pedido da Eduarda): gravação REAL de ukulele dedilhado, Freesound 240484 (CC0, via LAION),
-  esticada 1% para a duração, com ducking (-16 dB sob a fala, -11 dB nas pausas). Nada de som sintetizado na trilha.
+- Trilha (v2, pedido da Eduarda: outra música e bem mais baixa): violão acústico solo tocado por pessoa, CC0, 44,1 kHz estéreo,
+  do dataset mrfakename/cc0-music-captioned (arquivo 1616.wav; achado com `scan_cc0.py` e baixado com `get_cc0.py`).
+  Ducking: -23 dB sob a fala, -18 dB nas pausas (uns 7 dB abaixo da v1). A v1 usava ukulele do Freesound em 16 kHz.
 - Ordem: `build.py` → `fx_times.py` → `overlay.py` em 4 blocos de 685 quadros (g0..g3) → `audio.py` → `export.sh`.
 - O mp4 final vai por Git LFS neste branch (baixar pela página do arquivo no GitHub, "Download raw file") e na pasta do projeto
   `rafa-vlog-caminhao/shorts/carreta-tombada-e-meu-filho-de-ajudante/`.
