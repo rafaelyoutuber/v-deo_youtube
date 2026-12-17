@@ -36,7 +36,7 @@ talk = uniform_filter1d(maximum_filter1d(talk, 9), 6)
 gdb = -31.0 * talk + -25.0 * (1 - talk)   # v2 (Eduarda 17/12): música de vlog bem mais baixa
 g = 10 ** (np.interp(np.arange(N) / hop, np.arange(nfr), gdb) / 20)
 mus = M * (g * on)[:, None]
-mix = np.clip(A + fx + mus, -1, 1)
+mix = np.clip(A + fx, -1, 1)   # v5 (Eduarda 17/12): sem música
 f = int(0.5 * SR); mix[-f:] *= np.linspace(1, 0, f)[:, None]
 w = wave.open(f"{B}/audio.wav", "wb"); w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR)
 w.writeframes((mix * 32767).astype(np.int16).tobytes()); w.close()

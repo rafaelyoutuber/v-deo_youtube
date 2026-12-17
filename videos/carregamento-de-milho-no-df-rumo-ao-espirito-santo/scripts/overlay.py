@@ -253,7 +253,7 @@ def route_map(r, dur, A, B_):
     hd.text((4, 42), "DF → Espírito Santo", font=f, fill=(255, 255, 255, 255), stroke_width=5, stroke_fill=(20, 20, 20, 255))
     out = Image.new("RGBA", (MW, MH + 110), (0, 0, 0, 0)); out.alpha_composite(head, (0, 0)); out.alpha_composite(im, (0, 110))
     return out
-ROUTE = [(o, min(6.0, clip_end(o) - o), ("Planaltina - DF", -15.621, -47.652), ("Santa Maria de Jetibá - ES", -20.026, -40.744)) for o in s2o(2065, 4.9, kinds=("body",))]
+ROUTE = [(o, min(6.0, clip_end(o) - o), ("Planaltina - DF", -15.621, -47.652), ("Espírito Santo", -19.6, -40.6)) for o in s2o(2065, 4.9, kinds=("body",))]
 RSC = 0.72
 def draw_route(im, t, st, dur, A, B_):
     r = t - st; card = route_map(r, dur, A, B_)
@@ -299,26 +299,69 @@ def cursor_img(S=54):
     d.polygon(pts, fill=(255, 255, 255, 255), outline=(10, 10, 10, 255), width=10)
     return w.resize((S, S), Image.LANCZOS)
 CURSOR = cursor_img()
-SUB = s2o(2062, 21.2, kinds=("body",)); SUB_DUR = 6.5; SUB_CLICK = 2.3
+SUB = s2o(2062, 21.2, kinds=("body",)); SUB_DUR = 5.6; SUB_CLICK = 2.0
+# v5 (Eduarda 17/12): modelo do vídeo de referência — [joinha] [INSCREVA-SE vermelho] [sininho], pequeno, na altura da legenda.
+# O cursor clica no joinha (1,0 s), no Inscreva-se (2,0 s) e no sininho (2,9 s).
+C_LIKE, C_SUB, C_BELL = 1.0, 2.0, 2.9
+BH = 62
+def _thumb(S, fill):
+    k = 4; im = Image.new("RGBA", (S * k, S * k), (0, 0, 0, 0)); d = ImageDraw.Draw(im); u = S * k / 100
+    d.rounded_rectangle((6 * u, 44 * u, 26 * u, 94 * u), 5 * u, fill=fill)
+    d.rounded_rectangle((32 * u, 40 * u, 94 * u, 94 * u), 14 * u, fill=fill)
+    d.polygon([(32 * u, 44 * u), (44 * u, 8 * u), (56 * u, 6 * u), (62 * u, 14 * u), (60 * u, 44 * u)], fill=fill)
+    return im.resize((S, S), Image.LANCZOS)
+def _belli(S, fill):
+    k = 4; im = Image.new("RGBA", (S * k, S * k), (0, 0, 0, 0)); _bell(ImageDraw.Draw(im), S * k / 2, S * k * 0.47, S * k * 0.3, fill)
+    return im.resize((S, S), Image.LANCZOS)
+def _yt(S):
+    k = 4; im = Image.new("RGBA", (int(S * 1.4) * k, S * k), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    d.rounded_rectangle((0, 0, im.width - 1, im.height - 1), int(S * k * 0.28), fill=(255, 255, 255, 255))
+    w, h = im.size; d.polygon([(w * 0.4, h * 0.27), (w * 0.4, h * 0.73), (w * 0.65, h * 0.5)], fill=(230, 20, 20, 255))
+    return im.resize((int(S * 1.4), S), Image.LANCZOS)
+YT = _yt(30)
+_sbc = {}
+def sub_row(liked, subbed, belled, ang):
+    key = (liked, subbed, belled, round(ang))
+    if key in _sbc: return _sbc[key]
+    f = font(FX, 28); txt = "INSCRITO" if subbed else "INSCREVA-SE"
+    pw = int(font(FX, 28).getlength("INSCREVA-SE")) + YT.width + 48
+    w = BH + 14 + pw + 14 + BH; im = Image.new("RGBA", (w + 16, BH + 16), (0, 0, 0, 0)); d = ImageDraw.Draw(im); o = 8
+    d.rounded_rectangle((o, o, o + BH, o + BH), 12, fill=((230, 20, 20) if liked else (215, 215, 215)) + (255,))
+    th = _thumb(34, (255, 255, 255, 255) if liked else (90, 90, 90, 255)); im.alpha_composite(th, (o + (BH - 34) // 2, o + (BH - 34) // 2 - 1))
+    x = o + BH + 14
+    d.rounded_rectangle((x, o, x + pw, o + BH), 12, fill=((96, 96, 100) if subbed else (230, 20, 20)) + (255,))
+    im.alpha_composite(YT, (x + 16, o + (BH - YT.height) // 2))
+    tw = f.getlength(txt); d.text((x + 16 + YT.width + (pw - 16 - YT.width - tw) / 2, o + BH / 2), txt, font=f, fill=(255, 255, 255, 255), anchor="lm")
+    x += pw + 14
+    d.rounded_rectangle((x, o, x + BH, o + BH), 12, fill=((230, 20, 20) if belled else (215, 215, 215)) + (255,))
+    bl = _belli(40, (255, 255, 255, 255) if belled else (90, 90, 90, 255)).rotate(ang, resample=Image.BICUBIC, center=(20, 8))
+    im.alpha_composite(bl, (x + (BH - 40) // 2, o + (BH - 40) // 2))
+    sh = Image.new("RGBA", im.size, (0, 0, 0, 0)); sh.putalpha(im.getchannel("A").filter(ImageFilter.GaussianBlur(6)).point(lambda v: int(v * 0.45)))
+    out = Image.new("RGBA", (im.width + 6, im.height + 8), (0, 0, 0, 0)); out.alpha_composite(sh, (3, 6)); out.alpha_composite(im)
+    _sbc[key] = (out, [o + BH / 2, o + BH + 14 + pw / 2, x + BH / 2])
+    return _sbc[key]
+SMALL_CURSOR = CURSOR.resize((38, 38), Image.LANCZOS)
 def draw_sub(im, t, st):
     r = t - st
     if not (0 <= r < SUB_DUR): return
-    state = 1 if r >= SUB_CLICK else 0; ang = 0
-    if SUB_CLICK + 0.15 <= r < SUB_CLICK + 1.3:
-        u = r - SUB_CLICK - 0.15; ang = 16 * math.sin(u * 2 * math.pi * 3.2) * math.exp(-u * 2.2)
-    b = sub_button(state, ang); p = eo(r / 0.45); q = clamp((SUB_DUR - r) / 0.35)
-    sc = 1.3 * (0.85 + 0.15 * p + 0.06 * math.sin(clamp(r / 0.6) * math.pi)) * (0.93 if SUB_CLICK <= r < SUB_CLICK + 0.12 else 1)
-    b = b.resize((max(1, int(b.width * sc)), max(1, int(b.height * sc))), Image.LANCZOS)
-    a = min(p, q); cx, cy = W - 80 - 360, H - 330
-    b2 = fade(b, a); im.paste(b2, (int(cx - b.width / 2 + 60 * (1 - p)), int(cy - b.height / 2)), b2)
-    tx, ty = cx - 90, cy - 6; m = eo((r - 0.5) / 1.1)
-    if r >= 0.5:
-        px = int(W + 40 + (tx - W - 40) * m); py = int(H + 60 + (ty - H - 60) * m)
-        if SUB_CLICK <= r < SUB_CLICK + 0.25:
-            rr = 14 + 60 * (r - SUB_CLICK) / 0.25; ring = Image.new("RGBA", (200, 200), (0, 0, 0, 0))
-            ImageDraw.Draw(ring).ellipse((100 - rr, 100 - rr, 100 + rr, 100 + rr), outline=(255, 255, 255, int(200 * (1 - (r - SUB_CLICK) / 0.25))), width=4)
-            im.paste(ring, (px - 100, py - 100), ring)
-        c = fade(CURSOR, a); im.paste(c, (px, py), c)
+    ang = 0
+    if C_BELL + 0.1 <= r < C_BELL + 1.2:
+        u = r - C_BELL - 0.1; ang = 18 * math.sin(u * 2 * math.pi * 3.2) * math.exp(-u * 2.4)
+    row, cx = sub_row(r >= C_LIKE, r >= C_SUB, r >= C_BELL, ang)
+    p = eo(r / 0.35); q = clamp((SUB_DUR - r) / 0.35); a = min(p, q)
+    pres = 0.94 if any(c <= r < c + 0.1 for c in (C_LIKE, C_SUB, C_BELL)) else 1
+    sc = (0.8 + 0.2 * p) * pres
+    rw = row.resize((int(row.width * sc), int(row.height * sc)), Image.LANCZOS)
+    X = W - 46 - row.width; Y = H - 92 - row.height // 2          # na altura da legenda, canto direito
+    x = int(X + (row.width - rw.width) / 2); y = int(Y + (row.height - rw.height) / 2)
+    r2 = fade(rw, a); im.paste(r2, (x, y), r2)
+    # cursor: entra por baixo, passa pelo joinha, Inscreva-se e sininho
+    if r >= 0.35:
+        keys = [(0.35, X + cx[0] + 60, H + 40), (C_LIKE, X + cx[0], Y + 40), (C_SUB, X + cx[1], Y + 40), (C_BELL, X + cx[2], Y + 40), (SUB_DUR, X + cx[2] + 30, Y + 60)]
+        for (t0, x0, y0), (t1, x1, y1) in zip(keys, keys[1:]):
+            if t0 <= r < t1:
+                u = eo((r - t0) / max(0.01, min(0.55, t1 - t0))); px, py = x0 + (x1 - x0) * u, y0 + (y1 - y0) * u; break
+        c = fade(SMALL_CURSOR, a); im.paste(c, (int(px), int(py)), c)
 
 # ---------- mãozinha do Instagram (uma vez, num trecho sem fala) ----------
 IG_USER = "@rafaelalencar001"
@@ -342,7 +385,7 @@ def hand_img(S=110):
     im = Image.new("RGBA", (180, 180), (0, 0, 0, 0)); ImageDraw.Draw(im).text((10, 10), "👆", font=_emo, embedded_color=True)
     im = im.crop(im.getbbox()); r = S / max(im.size)
     return im.resize((int(im.width * r), int(im.height * r)), Image.LANCZOS)
-HAND = hand_img()
+HAND = hand_img(80)
 _igc = {}
 def ig_card(state):
     if state in _igc: return _igc[state]
@@ -365,22 +408,23 @@ def draw_ig(im, t, st):
     if not (0 <= r < IG_DUR): return
     state = 1 if r >= IG_CLICK else 0
     card, (bx, by) = ig_card(state)
+    IGS = 0.68; card = card.resize((int(card.width * IGS), int(card.height * IGS)), Image.LANCZOS); bx, by = int(bx * IGS), int(by * IGS)   # v5: menor
     p = eo(r / 0.45); q = clamp((IG_DUR - r) / 0.35); a = min(p, q)
-    x = (W - card.width) // 2; y = int(H - 380 + 60 * (1 - p))
-    glass_box(im, x, y, card.width, card.height, a, 30); c2 = fade(card, a); im.paste(c2, (x, y), c2)
+    x = (W - card.width) // 2; y = int(H - 40 - card.height + 40 * (1 - p))   # v5: mais embaixo
+    glass_box(im, x, y, card.width, card.height, a, 22); c2 = fade(card, a); im.paste(c2, (x, y), c2)
     # mãozinha sobe e toca no botão "Seguir"
     tx, ty = x + bx, y + by          # centro do botão "Seguir"
     m = eo((r - 0.5) / 1.2); back = eo((r - IG_CLICK - 0.35) / 0.5) if r > IG_CLICK + 0.35 else 0
     if r >= 0.5:
         press = 8 if IG_CLICK - 0.1 <= r < IG_CLICK + 0.15 else 0
-        hx = int(tx - HAND.width * 0.42 + 140 * (1 - m)); hy = int(ty + 6 + 260 * (1 - m) + 70 * back) + press
+        hx = int(tx - HAND.width * 0.42 + 110 * (1 - m)); hy = int(ty + 4 + 200 * (1 - m) + 15 * back) + press
         if IG_CLICK <= r < IG_CLICK + 0.3:
             rr = 14 + 70 * (r - IG_CLICK) / 0.3; ring = Image.new("RGBA", (220, 220), (0, 0, 0, 0))
             ImageDraw.Draw(ring).ellipse((110 - rr, 110 - rr, 110 + rr, 110 + rr), outline=(255, 255, 255, int(220 * (1 - (r - IG_CLICK) / 0.3))), width=5)
             im.paste(ring, (tx - 110, ty - 110), ring)
         h2 = fade(HAND, a); im.paste(h2, (hx, hy), h2)
 
-json.dump({"hook": HOOK_T0, "city": [c[0] for c in CT] + [x[0] for x in ROUTE], "sub_in": SUB, "sub": [o + SUB_CLICK for o in SUB],
+json.dump({"hook": HOOK_T0, "city": [c[0] for c in CT] + [x[0] for x in ROUTE], "sub_in": SUB, "sub": [o + c for o in SUB for c in (C_LIKE, C_SUB, C_BELL)],
            "ig_in": IG, "ig": [o + IG_CLICK for o in IG]}, open(f"{B}/fx_times.json", "w"))
 
 def compose(fr, t):
