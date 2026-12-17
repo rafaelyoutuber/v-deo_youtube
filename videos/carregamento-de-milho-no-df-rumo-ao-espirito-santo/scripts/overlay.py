@@ -137,7 +137,7 @@ def glass_box(base, x, y, w, h, alpha, radius=24):
 from global_land_mask import globe as _glm
 _lat = np.linspace(89.75, -89.75, 360); _lon = np.linspace(-179.75, 179.75, 720)
 LAND = _glm.is_land(*np.meshgrid(_lat, _lon, indexing="ij"))
-def globe_img(lat0, lon0, D=250):
+def globe_img(lat0, lon0, D=250, pin=True):
     ss = 2; n = D * ss
     y, x = np.mgrid[0:n, 0:n].astype(np.float32)
     X = (x - n / 2 + 0.5) / (n / 2); Y = -(y - n / 2 + 0.5) / (n / 2)
@@ -153,32 +153,115 @@ def globe_img(lat0, lon0, D=250):
     col = np.clip(col * shade, 0, 255)
     im = Image.fromarray(np.dstack([col.astype(np.uint8), np.where(inside, 255, 0).astype(np.uint8)]), "RGBA").resize((D, D), Image.LANCZOS)
     d = ImageDraw.Draw(im); d.ellipse((1, 1, D - 2, D - 2), outline=(255, 255, 255, 120), width=2)
-    c = D / 2; d.ellipse((c - 12, c - 12, c + 12, c + 12), fill=(230, 50, 50, 255), outline=(255, 255, 255, 255), width=4)
+    if pin: c = D / 2; d.ellipse((c - 12, c - 12, c + 12, c + 12), fill=(230, 50, 50, 255), outline=(255, 255, 255, 255), width=4)
     return im
-_gc = {}
-def city_card(name, region, lat, lon, r):
-    lon_v = lon + 25 * (1 - eo(r / 1.6)); key = (name, round(lon_v, 1))
-    if key not in _gc:
-        g = globe_img(lat, lon_v); f = font(FB, 56); fs = font(FM, 28)
-        w = int(max(f.getlength(name), fs.getlength(region.upper())) + g.width + 90); h = g.width + 40
-        im = Image.new("RGBA", (w, h), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
-        im.alpha_composite(g, (20, 20)); tx = g.width + 46
-        d.text((tx, h // 2 - 56), region.upper(), font=fs, fill=(255, 220, 160, 235))
-        d.text((tx, h // 2 - 18), name, font=f, fill=(255, 255, 255, 255))
-        _gc[key] = im
-    return _gc[key]
+# v2 (Eduarda 17/12): globo do mundo GIRANDO e parando na localização dele (sem card de vidro),
+# e percurso animado no mapa quando ele diz de onde sai e para onde vai.
+GD = 330
+def draw_globe_spin(im, t, st, en, nm, rg, la, lo, side):
+    r = t - st; SPIN = 2.6
+    u = eo(r / SPIN)
+    lon_v = lo + 540 * (1 - u); lat_v = la * u               # gira o mundo (1,5 volta) e inclina até o local
+    g = globe_img(lat_v, lon_v, GD, pin=False) if r < SPIN else _gfinal(la, lo)
+    p = eo(r / 0.5); q = clamp((en - t) / 0.35); a = min(p, q)
+    sc = 0.6 + 0.4 * p
+    gg = g.resize((int(GD * sc), int(GD * sc)), Image.LANCZOS)
+    x0 = 70 if side == "L" else W - 70 - GD; y0 = 60
+    cx, cy = x0 + GD // 2, y0 + GD // 2
+    sh = Image.new("L", (GD + 80, GD + 80), 0); ImageDraw.Draw(sh).ellipse((40, 50, 40 + GD, 50 + GD), fill=int(120 * a))
+    im.paste((0, 0, 0), (x0 - 40, y0 - 40), sh.filter(ImageFilter.GaussianBlur(18)))
+    g2 = fade(gg, a); im.paste(g2, (cx - gg.width // 2, cy - gg.height // 2), g2)
+    if r >= SPIN:   # pino cai + pulso + nome
+        k = r - SPIN; drop = 1 - eo(k / 0.35)
+        ring = Image.new("RGBA", (300, 300), (0, 0, 0, 0)); rr = 16 + 90 * ((k % 1.2) / 1.2)
+        ImageDraw.Draw(ring).ellipse((150 - rr, 150 - rr, 150 + rr, 150 + rr), outline=(255, 255, 255, int(200 * a * (1 - (k % 1.2) / 1.2))), width=4)
+        im.paste(ring, (cx - 150, cy - 150), ring)
+        pin = PIN if a >= 0.999 else fade(PIN, a)
+        im.paste(pin, (cx - PIN.width // 2, int(cy - PIN.height + 6 - 120 * drop)), pin)
+        lab = city_label(nm, rg); la_ = fade(lab, min(a, eo(k / 0.4)))
+        lx = x0 + GD + 26 if side == "L" else x0 - 26 - lab.width
+        im.paste(la_, (int(lx - 30 * (1 - eo(k / 0.4)) * (1 if side == "L" else -1)), cy - lab.height // 2), la_)
+_gfin = {}
+def _gfinal(la, lo):
+    if (la, lo) not in _gfin: _gfin[(la, lo)] = globe_img(la, lo, GD, pin=False)
+    return _gfin[(la, lo)]
+def make_pin(S=70):
+    k = 4; im = Image.new("RGBA", (S * k, int(S * 1.35) * k), (0, 0, 0, 0)); d = ImageDraw.Draw(im); R_ = S * k / 2
+    d.ellipse((0, 0, S * k - 1, S * k - 1), fill=(230, 50, 50, 255))
+    d.polygon([(R_ * 0.35, R_ * 1.6), (R_ * 1.65, R_ * 1.6), (R_, int(S * 1.35) * k - 1)], fill=(230, 50, 50, 255))
+    d.ellipse((R_ * 0.55, R_ * 0.55, R_ * 1.45, R_ * 1.45), fill=(255, 255, 255, 255))
+    im = im.resize((S, int(S * 1.35)), Image.LANCZOS)
+    sh = Image.new("RGBA", (im.width + 16, im.height + 16), (0, 0, 0, 0)); sh.putalpha(Image.new("L", sh.size, 0))
+    a_ = Image.new("L", sh.size, 0); a_.paste(im.getchannel("A"), (8, 12)); sh.putalpha(a_.filter(ImageFilter.GaussianBlur(5)).point(lambda v: int(v * 0.5)))
+    sh.alpha_composite(im, (8, 4)); return sh
+PIN = make_pin()
+_lc = {}
+def city_label(nm, rg):
+    if (nm, rg) in _lc: return _lc[(nm, rg)]
+    f = font(FX, 64); fs = font(FB, 32)
+    w = int(max(f.getlength(nm), fs.getlength(rg.upper()))) + 40; h = 140
+    im = Image.new("RGBA", (w + 30, h + 30), (0, 0, 0, 0))
+    sh = Image.new("RGBA", im.size, (0, 0, 0, 0)); d = ImageDraw.Draw(sh)
+    d.text((14, 14), rg.upper(), font=fs, fill=(0, 0, 0, 200), stroke_width=5, stroke_fill=(0, 0, 0, 200))
+    d.text((14, 54), nm, font=f, fill=(0, 0, 0, 200), stroke_width=6, stroke_fill=(0, 0, 0, 200))
+    im.alpha_composite(sh.filter(ImageFilter.GaussianBlur(6)))
+    d = ImageDraw.Draw(im)
+    d.text((14, 12), rg.upper(), font=fs, fill=(255, 214, 140, 255), stroke_width=2, stroke_fill=(20, 20, 20, 255))
+    d.text((14, 50), nm, font=f, fill=(255, 255, 255, 255), stroke_width=3, stroke_fill=(20, 20, 20, 255))
+    _lc[(nm, rg)] = im; return im
 CITIES = [  # parte, tempo no bruto, duração, nome, região, lat, lon, lado
-    (2066, 11.9, 4.6, "Planaltina", "Distrito Federal", -15.621, -47.652, "L"),
-    (2066, 27.6, 7.2, "Santa Maria de Jetibá", "Espírito Santo", -20.026, -40.744, "L"),
-]
+    (2066, 9.6, 5.4, "Planaltina", "Distrito Federal", -15.621, -47.652, "L"),
+]   # Eduarda 17/12: sem localização de cidade onde ele ainda não está (Jetibá é o destino: vai no percurso)
 CT = []
 for p, ts, dur, nm, rg, la, lo, side in CITIES:
     for o in s2o(p, ts, kinds=("body",)): CT.append((o, min(o + dur, clip_end(o)), nm, rg, la, lo, side))
 def draw_city(im, t, st, en, nm, rg, la, lo, side):
-    cont = city_card(nm, rg, la, lo, t - st)
-    p = eo((t - st) / 0.4); q = clamp((en - t) / 0.3); a = min(p, q)
-    x = int(64 - 40 * (1 - p)) if side == "L" else int(W - 64 - cont.width + 40 * (1 - p)); y = 64
-    glass_box(im, x, y, cont.width, cont.height, a); c2 = fade(cont, a); im.paste(c2, (x, y), c2)
+    draw_globe_spin(im, t, st, en, nm, rg, la, lo, side)
+
+# ---------- percurso animado no mapa (quando ele fala de onde sai e para onde vai) ----------
+MLAT = (-11.0, -23.5); MLON = (-51.5, -37.0); MW, MH = 620, 560
+def make_map():
+    la = np.linspace(MLAT[0], MLAT[1], MH); lo = np.linspace(MLON[0], MLON[1], MW)
+    land = _glm.is_land(*np.meshgrid(la, lo, indexing="ij"))
+    col = np.where(land[..., None], np.array([92, 150, 84], np.float32), np.array([40, 112, 186], np.float32))
+    yy, xx = np.mgrid[0:MH, 0:MW]; col *= (0.88 + 0.12 * (1 - yy / MH))[..., None]
+    im = Image.fromarray(col.clip(0, 255).astype(np.uint8)).convert("RGBA")
+    m = Image.new("L", (MW, MH), 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, MW - 1, MH - 1), 28, fill=255); im.putalpha(m)
+    ImageDraw.Draw(im).rounded_rectangle((0, 0, MW - 1, MH - 1), 28, outline=(255, 255, 255, 230), width=4)
+    return im
+MAP = make_map()
+def ll2xy(la, lo): return ((lo - MLON[0]) / (MLON[1] - MLON[0]) * MW, (la - MLAT[0]) / (MLAT[1] - MLAT[0]) * MH)
+def route_map(r, dur, A, B_):
+    im = MAP.copy(); d = ImageDraw.Draw(im)
+    (an, ala, alo), (bn, bla, blo) = A, B_
+    P0, P1 = ll2xy(ala, alo), ll2xy(bla, blo)
+    mx, my = (P0[0] + P1[0]) / 2 + 40, (P0[1] + P1[1]) / 2 - 60   # curva suave
+    pts = [((1 - k) ** 2 * P0[0] + 2 * (1 - k) * k * mx + k * k * P1[0], (1 - k) ** 2 * P0[1] + 2 * (1 - k) * k * my + k * k * P1[1]) for k in np.linspace(0, 1, 80)]
+    for k in range(0, 79, 3): d.line(pts[k:k + 2], fill=(255, 255, 255, 200), width=5)
+    prog = eo(clamp((r - 0.7) / (dur - 2.0))); n = int(prog * 79)
+    if n > 0: d.line(pts[:n + 1], fill=(242, 169, 0, 255), width=9, joint="curve")
+    fl = font(FB, 30)
+    for (x, y), lb, c in ((P0, an, (242, 169, 0)), (P1, bn, (230, 50, 50))):
+        d.ellipse((x - 13, y - 13, x + 13, y + 13), fill=c + (255,), outline=(255, 255, 255, 255), width=4)
+        tw = fl.getlength(lb); tx = min(MW - tw - 14, max(14, x - tw / 2)); ty = y + 20 if y < MH - 70 else y - 56
+        d.text((tx, ty), lb, font=fl, fill=(255, 255, 255, 255), stroke_width=4, stroke_fill=(20, 20, 20, 255))
+    bx, by = pts[n]
+    d.ellipse((bx - 17, by - 17, bx + 17, by + 17), fill=(242, 169, 0, 255), outline=(255, 255, 255, 255), width=5)
+    f = font(FX, 46); fs = font(FB, 28)
+    head = Image.new("RGBA", (MW, 120), (0, 0, 0, 0)); hd = ImageDraw.Draw(head)
+    hd.text((4, 6), "PRÓXIMO DESTINO", font=fs, fill=(255, 214, 140, 255), stroke_width=4, stroke_fill=(20, 20, 20, 255))
+    hd.text((4, 42), "DF → Espírito Santo", font=f, fill=(255, 255, 255, 255), stroke_width=5, stroke_fill=(20, 20, 20, 255))
+    out = Image.new("RGBA", (MW, MH + 110), (0, 0, 0, 0)); out.alpha_composite(head, (0, 0)); out.alpha_composite(im, (0, 110))
+    return out
+ROUTE = [(o, min(6.0, clip_end(o) - o), ("Planaltina - DF", -15.621, -47.652), ("Santa Maria de Jetibá - ES", -20.026, -40.744)) for o in s2o(2065, 4.9, kinds=("body",))]
+def draw_route(im, t, st, dur, A, B_):
+    r = t - st; card = route_map(r, dur, A, B_)
+    p = eo(r / 0.45); q = clamp((st + dur - t) / 0.35); a = min(p, q)
+    x = int(W - 60 - card.width + 60 * (1 - p)); y = 40
+    sh = Image.new("L", (card.width + 60, card.height + 60), 0)
+    ImageDraw.Draw(sh).rounded_rectangle((30, 140, 30 + MW, 30 + card.height + 8), 28, fill=int(120 * a))
+    im.paste((0, 0, 0), (x - 30, y - 30), sh.filter(ImageFilter.GaussianBlur(14)))
+    c2 = fade(card, a); im.paste(c2, (x, y), c2)
 
 # ---------- botão "Inscreva-se" (uma vez) ----------
 RED = (204, 20, 20); GRAY = (72, 72, 76)
@@ -295,7 +378,7 @@ def draw_ig(im, t, st):
             im.paste(ring, (tx - 110, ty - 110), ring)
         h2 = fade(HAND, a); im.paste(h2, (hx, hy), h2)
 
-json.dump({"hook": HOOK_T0, "city": [c[0] for c in CT], "sub_in": SUB, "sub": [o + SUB_CLICK for o in SUB],
+json.dump({"hook": HOOK_T0, "city": [c[0] for c in CT] + [x[0] for x in ROUTE], "sub_in": SUB, "sub": [o + SUB_CLICK for o in SUB],
            "ig_in": IG, "ig": [o + IG_CLICK for o in IG]}, open(f"{B}/fx_times.json", "w"))
 
 def compose(fr, t):
@@ -303,6 +386,8 @@ def compose(fr, t):
     if in_kind(t, ("hook",)): draw_hook(fr, t)
     for st, en, nm, rg, la, lo, side in CT:
         if st <= t < en: draw_city(fr, t, st, en, nm, rg, la, lo, side)
+    for st, dur, A_, B2 in ROUTE:
+        if st <= t < st + dur: draw_route(fr, t, st, dur, A_, B2)
     for st in SUB: draw_sub(fr, t, st)
     for st in IG: draw_ig(fr, t, st)
     cap, a = caption_at(t)

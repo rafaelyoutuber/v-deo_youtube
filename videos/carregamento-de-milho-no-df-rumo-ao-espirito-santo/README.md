@@ -5,7 +5,7 @@ Vídeo longo 16:9, 3min08, OFICIAL 1080p (2 passadas, 8 Mbps, -14 LUFS). Brutos:
 ## Novo estilo (pedido do Rafa em áudio, 17/12)
 - Vídeo simples e natural, cenas curtas, na ordem em que ele gravou (igual ao vídeo de referência da pasta REFERÊNCIA).
 - Sem elementos que aparecem quando ele fala algo (cards de objetos, selos, rotas, relógios etc.).
-- Único elemento: globo com a localização quando ele fala da cidade (Planaltina - DF e Santa Maria de Jetibá - ES).
+- v3 (Eduarda): globo do mundo girando e parando na localização, sem card de vidro, só onde ele está (Planaltina - DF); percurso animado no mapa Planaltina (DF) → Santa Maria de Jetibá (ES) quando ele fala do destino.
 - Prévias no começo com o texto "Ainda nesse vídeo...".
 - Legenda simples como na referência: branca com contorno preto, uma linha, sem destaque de palavra.
 - Inscreva-se uma vez; mãozinha do Instagram (@rafaelalencar001) uma vez, num trecho sem fala.
