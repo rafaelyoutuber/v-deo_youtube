@@ -254,12 +254,14 @@ def route_map(r, dur, A, B_):
     out = Image.new("RGBA", (MW, MH + 110), (0, 0, 0, 0)); out.alpha_composite(head, (0, 0)); out.alpha_composite(im, (0, 110))
     return out
 ROUTE = [(o, min(6.0, clip_end(o) - o), ("Planaltina - DF", -15.621, -47.652), ("Santa Maria de Jetibá - ES", -20.026, -40.744)) for o in s2o(2065, 4.9, kinds=("body",))]
+RSC = 0.72
 def draw_route(im, t, st, dur, A, B_):
     r = t - st; card = route_map(r, dur, A, B_)
+    card = card.resize((int(card.width * RSC), int(card.height * RSC)), Image.LANCZOS)   # v4: percurso menor (Eduarda)
     p = eo(r / 0.45); q = clamp((st + dur - t) / 0.35); a = min(p, q)
     x = int(W - 60 - card.width + 60 * (1 - p)); y = 40
     sh = Image.new("L", (card.width + 60, card.height + 60), 0)
-    ImageDraw.Draw(sh).rounded_rectangle((30, 140, 30 + MW, 30 + card.height + 8), 28, fill=int(120 * a))
+    ImageDraw.Draw(sh).rounded_rectangle((30, 30 + int(110 * RSC), 30 + card.width, 30 + card.height + 6), 22, fill=int(120 * a))
     im.paste((0, 0, 0), (x - 30, y - 30), sh.filter(ImageFilter.GaussianBlur(14)))
     c2 = fade(card, a); im.paste(c2, (x, y), c2)
 
