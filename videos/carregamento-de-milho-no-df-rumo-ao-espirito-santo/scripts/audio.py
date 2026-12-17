@@ -1,4 +1,4 @@
-# Áudio simples e natural: voz original + violão acústico real (CC0) baixinho com ducking.
+# Áudio simples e natural: voz original + música de vlog CC0 (ukulele, violão e percussão; mrfakename/cc0-music-captioned, 1451.wav) bem baixa com ducking.
 # Sem efeitos sonoros ligados à fala (pedido do Rafa 17/12). Só um "pop" discreto nos 3 elementos que aparecem
 # (globo, Inscreva-se, Instagram) e o clique dos botões. Vinhetas ficam com o áudio delas.
 import json, subprocess, wave
@@ -24,7 +24,7 @@ seg = [(c["t0"], c["t1"]) for c in TL if c["kind"] in ("hook", "body")]
 on = np.zeros(N, np.float32)
 for a, b in seg: on[int(a * SR):int(b * SR)] = 1
 on = uniform_filter1d(on, int(0.6 * SR))
-mr = subprocess.run(["ffmpeg", "-v", "error", "-stream_loop", "2", "-i", f"{R}/violao-cc0-1616.flac", "-af", "highpass=f=90", "-ac", "2", "-ar", str(SR),
+mr = subprocess.run(["ffmpeg", "-v", "error", "-stream_loop", "1", "-i", f"{R}/musica-vlog-cc0-1451.wav", "-af", "highpass=f=90", "-ac", "2", "-ar", str(SR),
                      "-f", "s16le", "-"], capture_output=True).stdout
 M = np.frombuffer(mr, np.int16).reshape(-1, 2).astype(np.float32) / 32768
 M = np.pad(M, ((0, max(0, N - len(M))), (0, 0)))[:N]
@@ -33,7 +33,7 @@ v = np.abs(A).mean(1); hop = SR // 20; nfr = N // hop + 1
 ev = np.array([v[i * hop:(i + 1) * hop].mean() if i * hop < N else 0 for i in range(nfr)])
 evdb = 20 * np.log10(ev + 1e-6); talk = (evdb > np.percentile(evdb, 35)).astype(np.float32)
 talk = uniform_filter1d(maximum_filter1d(talk, 9), 6)
-gdb = -24.0 * talk + -17.0 * (1 - talk)
+gdb = -31.0 * talk + -25.0 * (1 - talk)   # v2 (Eduarda 17/12): música de vlog bem mais baixa
 g = 10 ** (np.interp(np.arange(N) / hop, np.arange(nfr), gdb) / 20)
 mus = M * (g * on)[:, None]
 mix = np.clip(A + fx + mus, -1, 1)

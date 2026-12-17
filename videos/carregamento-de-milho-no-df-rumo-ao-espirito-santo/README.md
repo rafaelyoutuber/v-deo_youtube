@@ -9,7 +9,7 @@ Vídeo longo 16:9, 3min08, OFICIAL 1080p (2 passadas, 8 Mbps, -14 LUFS). Brutos:
 - Prévias no começo com o texto "Ainda nesse vídeo...".
 - Legenda simples como na referência: branca com contorno preto, uma linha, sem destaque de palavra.
 - Inscreva-se uma vez; mãozinha do Instagram (@rafaelalencar001) uma vez, num trecho sem fala.
-- Trilha de violão CC0 bem baixa com ducking, sem efeitos sonoros ligados à fala.
+- Trilha de vlog CC0 (ukulele, violão e percussão; mrfakename/cc0-music-captioned 1451.wav) bem baixa com ducking (v2, pedido da Eduarda), sem efeitos sonoros ligados à fala.
 
 Estrutura: prévias 14,7s → vinheta de abertura 8,5s → corpo → vinheta de encerramento 12s (recortada do OFICIAL anterior, já com "Curte e comenta").
 
